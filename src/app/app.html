@@ -1,6 +1,16 @@
-<header>
+<header class="topo">
   <h1>Racha Conta</h1>
+  <p>Divida as despesas do grupo sem fazer conta.</p>
 </header>
+
+<nav class="abas" aria-label="Etapas">
+  <a routerLink="/participantes" routerLinkActive="ativa" ariaCurrentWhenActive="page">Participantes</a>
+  <a routerLink="/despesas" routerLinkActive="ativa" ariaCurrentWhenActive="page">Despesas</a>
+  <a routerLink="/acerto" routerLinkActive="ativa" ariaCurrentWhenActive="page">Acerto</a>
+</nav>
+
 <main>
   <router-outlet />
 </main>
+
+<app-anuncio />
