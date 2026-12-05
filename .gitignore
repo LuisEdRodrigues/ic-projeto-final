@@ -45,3 +45,6 @@ Thumbs.db
 
 # Docs internas
 private/
+
+# Ferramentas locais
+.claude/
