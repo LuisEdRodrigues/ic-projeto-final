@@ -1,0 +1,81 @@
+name: Monitoramento
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      simular_falha:
+        description: Simular site fora do ar
+        type: boolean
+        default: false
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitoramento
+
+jobs:
+  verificar:
+    name: Health check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ inputs.simular_falha && 'https://racha-conta.invalid' || 'https://racha-conta-ic.pages.dev' }}
+      EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verifica o site
+        id: site
+        run: |
+          cd "$RUNNER_TEMP"
+
+          verificar() {
+            tempo=$(curl -sSf --max-time 10 -D cabecalhos -o pagina -w '%{time_total}' "$URL" 2> erro) ||
+              { motivo="página não respondeu: $(tail -n 1 erro)"; return 1; }
+            grep -q '<title>Racha Conta</title>' pagina ||
+              { motivo='conteúdo esperado não encontrado'; return 1; }
+            grep -qi '^content-security-policy:' cabecalhos ||
+              { motivo='cabeçalho CSP ausente'; return 1; }
+
+            # O host responde 200 com o index.html para arquivo inexistente: o status sozinho não basta.
+            js=$(grep -oE 'main-[A-Z0-9]+\.js' pagina)
+            tipo=$(curl -sSf --max-time 10 -o /dev/null -w '%{content_type}' "$URL/$js" 2> erro)
+            [[ $tipo == *javascript* ]] ||
+              { motivo='JavaScript do app não carregou'; return 1; }
+          }
+
+          for tentativa in 1 2 3; do
+            if verificar; then
+              echo "✅ Disponível: $URL respondeu em ${tempo}s" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::warning::Tentativa $tentativa: $motivo"
+            [[ $tentativa == 3 ]] || sleep 20
+          done
+
+          echo "❌ Indisponível: $URL, $motivo" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "motivo=$motivo" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Abre issue
+        if: ${{ failure() }}
+        env:
+          MOTIVO: ${{ steps.site.outputs.motivo }}
+        run: |
+          aberta=$(gh issue list --label indisponibilidade --json url -q '.[].url')
+          if [[ -n $aberta ]]; then
+            echo "Já existe: $aberta"
+            exit 0
+          fi
+          gh label create indisponibilidade --color B60205 --force
+          gh issue create --title 'Site fora do ar' --label indisponibilidade \
+            --body "O monitoramento não conseguiu acessar $URL: $MOTIVO. [Ver execução]($EXECUCAO)"
+
+      - name: Fecha issue se o site voltou
+        run: |
+          for numero in $(gh issue list --label indisponibilidade --json number -q '.[].number'); do
+            gh issue close "$numero" --comment "Site disponível novamente. [Ver execução]($EXECUCAO)"
+          done
