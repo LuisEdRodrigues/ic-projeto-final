@@ -23,6 +23,19 @@ async function lancar(
   await page.getByRole('button', { name: 'Adicionar despesa' }).click();
 }
 
+let erros: string[];
+
+test.beforeEach(({ page }) => {
+  erros = [];
+  page.on('pageerror', (erro) => erros.push(erro.message));
+  page.on('console', (mensagem) => {
+    if (mensagem.type() === 'error') erros.push(mensagem.text());
+  });
+});
+
+// Violação de CSP aparece como erro no console.
+test.afterEach(() => expect(erros).toEqual([]));
+
 test('divide as despesas de um grupo do início ao fim', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/participantes$/);

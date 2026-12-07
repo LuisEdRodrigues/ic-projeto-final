@@ -2,7 +2,7 @@ version: 2
 
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories: [/, /deploy]
     schedule:
       interval: weekly
     # Versão maliciosa costuma ser descoberta em poucos dias; correções de segurança não esperam.
