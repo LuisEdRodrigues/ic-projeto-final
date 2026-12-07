@@ -1,0 +1,33 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Versão maliciosa costuma ser descoberta em poucos dias; correções de segurança não esperam.
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+    # Major do Angular exige migração com ng update, e o TypeScript precisa acompanhar o Angular.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-minor']
+    commit-message:
+      prefix: chore
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
