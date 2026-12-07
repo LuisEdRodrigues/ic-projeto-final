@@ -2,7 +2,6 @@
   "name": "racha-conta-deploy",
   "private": true,
   "scripts": {
-    "criar": "wrangler pages project create racha-conta-ic --production-branch main",
     "publicar": "wrangler pages deploy ../dist/racha-conta/browser --project-name racha-conta-ic --branch main"
   },
   "dependencies": {
