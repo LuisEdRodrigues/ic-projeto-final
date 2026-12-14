@@ -5,6 +5,6 @@
     "publicar": "wrangler pages deploy ../dist/racha-conta/browser --project-name racha-conta-ic --branch main"
   },
   "dependencies": {
-    "wrangler": "4.171.0"
+    "wrangler": "4.171.1"
   }
 }
